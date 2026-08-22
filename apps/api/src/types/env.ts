@@ -7,4 +7,5 @@ export interface CloudflareBindings {
   R2_PUBLIC_URL: string
   CF_ACCESS_TEAM_DOMAIN: string
   CF_ACCESS_AUD: string
+  CF_ACCESS_TOKEN: string
 }
