@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import type { CloudflareBindings } from '../types/env'
 import { authMiddleware } from '../middleware/auth'
 import { uuid } from '../lib/db'
+import { s3Put } from '../lib/s3'
 import type { Media } from '@repo/shared'
 
 const media = new Hono<{ Bindings: CloudflareBindings }>()
@@ -106,16 +107,21 @@ media.post('/upload', async (c) => {
   const fileExt = processedMime === 'image/webp' ? 'webp' : ext
   const r2Key = `media/${year}/${month}/${id}.${fileExt}`
 
-  // Upload to R2
-  await c.env.BUCKET.put(r2Key, uploadBuffer, {
-    httpMetadata: {
-      contentType: processedMime,
-      cacheControl: 'public, max-age=31536000, immutable',
+  // Upload to R2 via S3 API
+  await s3Put(
+    {
+      endpoint: c.env.R2_S3_ENDPOINT,
+      accessKeyId: c.env.R2_S3_ACCESS_KEY_ID,
+      secretAccessKey: c.env.R2_S3_SECRET_ACCESS_KEY,
+      bucket: c.env.R2_BUCKET,
     },
-  })
+    r2Key,
+    uploadBuffer,
+    processedMime
+  )
 
   // Get public URL
-  const r2Url = `https://hanifu-media.r2.dev/${r2Key}`
+  const r2Url = `${c.env.R2_PUBLIC_URL}/${r2Key}`
 
   // Store metadata
   await c.env.DB.prepare(

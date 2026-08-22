@@ -11,9 +11,11 @@
       "database_id": "9156d3c9-a05a-474e-bef8-64abc97a0cd1"
     }
   ],
-
   "vars": {
     "CF_ACCESS_TEAM_DOMAIN": "hanifu",
-    "CF_ACCESS_AUD": ""
+    "CF_ACCESS_AUD": "881632c4d014bb4fc84dc0aab3151165ce4014c726dd0d6343d6bcaae2ae596d",
+    "R2_S3_ENDPOINT": "https://704cdc3baf4cd34018a536e0a560f830.r2.cloudflarestorage.com",
+    "R2_BUCKET": "hanifu-media",
+    "R2_PUBLIC_URL": "https://s3.itukan.my.id"
   }
 }
