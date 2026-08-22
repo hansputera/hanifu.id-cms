@@ -17,5 +17,11 @@
     "R2_S3_ENDPOINT": "https://704cdc3baf4cd34018a536e0a560f830.r2.cloudflarestorage.com",
     "R2_BUCKET": "hanifu-media",
     "R2_PUBLIC_URL": "https://s3.itukan.my.id"
+  },
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    }
   }
 }
