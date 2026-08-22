@@ -19,43 +19,48 @@ export const authMiddleware = createMiddleware<{
     return c.json({ error: 'CF_ACCESS_TEAM_DOMAIN not configured' }, 500)
   }
 
-  // Use @hono/cloudflare-access to verify JWT
-  const accessMiddleware = cloudflareAccess(teamDomain, aud || undefined)
-  await accessMiddleware(c, async () => {
-    // After verification, extract user from JWT and upsert into D1
-    const payload = c.get('accessPayload' as any)
-    if (payload) {
-      const userId = payload.sub || ''
-      const email = payload.email || ''
-      const name = payload.name || ''
-      const avatarUrl = payload.avatar_url || ''
+  try {
+    // Use @hono/cloudflare-access to verify JWT
+    const accessMiddleware = cloudflareAccess(teamDomain, aud || undefined)
+    await accessMiddleware(c, async () => {
+      // After verification, extract user from JWT and upsert into D1
+      const payload = c.get('accessPayload' as any)
+      if (payload) {
+        const userId = payload.sub || ''
+        const email = payload.email || ''
+        const name = payload.name || ''
+        const avatarUrl = payload.avatar_url || ''
 
-      // Upsert user
-      await c.env.DB.prepare(
-        `INSERT INTO users (id, email, name, avatar_url, last_login_at)
-         VALUES (?, ?, ?, ?, datetime('now'))
-         ON CONFLICT(id) DO UPDATE SET
-           email = excluded.email,
-           name = excluded.name,
-           avatar_url = excluded.avatar_url,
-           last_login_at = datetime('now')`
-      )
-        .bind(userId, email, name, avatarUrl)
-        .run()
+        // Upsert user
+        await c.env.DB.prepare(
+          `INSERT INTO users (id, email, name, avatar_url, last_login_at)
+           VALUES (?, ?, ?, ?, datetime('now'))
+           ON CONFLICT(id) DO UPDATE SET
+             email = excluded.email,
+             name = excluded.name,
+             avatar_url = excluded.avatar_url,
+             last_login_at = datetime('now')`
+        )
+          .bind(userId, email, name, avatarUrl)
+          .run()
 
-      // Fetch full user record
-      const user = await c.env.DB.prepare(
-        'SELECT * FROM users WHERE id = ?'
-      )
-        .bind(userId)
-        .first<User>()
+        // Fetch full user record
+        const user = await c.env.DB.prepare(
+          'SELECT * FROM users WHERE id = ?'
+        )
+          .bind(userId)
+          .first<User>()
 
-      if (user) {
-        c.set('user' as any, user)
+        if (user) {
+          c.set('user' as any, user)
+        }
       }
-    }
-    await next()
-  })
+      await next()
+    })
+  } catch (err) {
+    console.error('Auth middleware error:', err)
+    return c.json({ error: 'Authentication failed' }, 401)
+  }
 })
 
 // Middleware: require specific roles
